@@ -16,6 +16,10 @@ export class UsersService {
     return this._usersRepository.getUserByEmail(email);
   }
 
+  getLoginByEmail(email: string) {
+    return this._usersRepository.getLoginByEmail(email);
+  }
+
   getUserById(id: string) {
     return this._usersRepository.getUserById(id);
   }

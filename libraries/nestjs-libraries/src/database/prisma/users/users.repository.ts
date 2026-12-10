@@ -64,6 +64,22 @@ export class UsersRepository {
     });
   }
 
+  /**
+   * The login with this email: the email/password one first, else the one
+   * login of another provider (Google, GitHub...). Null when there is none,
+   * or when several providers share the email (ambiguous).
+   */
+  async getLoginByEmail(email: string) {
+    const local = await this.getUserByEmail(email);
+    if (local) return local;
+    const others = await this._user.model.user.findMany({
+      where: { email },
+      select: { id: true },
+      take: 2,
+    });
+    return others.length === 1 ? others[0] : null;
+  }
+
   activateUser(id: string) {
     return this._user.model.user.update({
       where: {

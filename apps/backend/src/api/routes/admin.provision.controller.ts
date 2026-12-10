@@ -167,8 +167,8 @@ export class AdminProvisionController {
    *   -> { organizationId, userId, role }
    *
    * Adds an existing login to the org, so the calling app's support can open
-   * that client org (org switcher) and fix a channel. The
-   * login must already exist (404 otherwise); no account is created and no
+   * that client org (org switcher) and fix a channel. The login must already
+   * exist, email/password or one other provider (404 otherwise); no account is created and no
    * email is sent. Idempotent; the org's owner keeps SUPERADMIN.
    */
   @Post('/organizations/:id/members')
@@ -179,7 +179,7 @@ export class AdminProvisionController {
     @Body() body: AddMemberDto
   ) {
     await this.liveOrg(adminToken, id);
-    const user = await this._usersService.getUserByEmail(body.email);
+    const user = await this._usersService.getLoginByEmail(body.email);
     if (!user) throw new NotFoundException('No login with that email');
     const member = await this._organizationService.upsertMember(
       id,
@@ -208,7 +208,7 @@ export class AdminProvisionController {
     if (!(await this._organizationService.getOrgById(id))) {
       throw new NotFoundException('Organization not found');
     }
-    const user = await this._usersService.getUserByEmail(body.email);
+    const user = await this._usersService.getLoginByEmail(body.email);
     const removed = user
       ? await this._organizationService.removeMember(id, user.id)
       : 0;

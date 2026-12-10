@@ -85,7 +85,10 @@ describe('admin org lifecycle routes', () => {
     ),
     removeMember: jest.fn<(...args: any[]) => Promise<any>>(async () => 1),
   };
-  const users = { getUserByEmail: jest.fn<(...args: any[]) => Promise<any>>() };
+  const users = {
+    getUserByEmail: jest.fn<(...args: any[]) => Promise<any>>(),
+    getLoginByEmail: jest.fn<(...args: any[]) => Promise<any>>(),
+  };
   // Built untyped: other PRs add constructor arguments these routes never use.
   const controller = new (AdminProvisionController as any)(
     organizations,
@@ -179,14 +182,14 @@ describe('admin org lifecycle routes', () => {
     });
 
     it('removes the login, also from a deleted org; unknown login removes nothing', async () => {
-      users.getUserByEmail.mockResolvedValue({ id: 'user-op' });
+      users.getLoginByEmail.mockResolvedValue({ id: 'user-op' });
       organizations.getOrgById.mockResolvedValue({ ...live, deletedAt: new Date() });
       await expect(controller.removeMember(token, 'org-1', { email: 'op@x.io' })).resolves.toEqual({
         organizationId: 'org-1',
         removed: 1,
       });
       expect(organizations.removeMember).toHaveBeenLastCalledWith('org-1', 'user-op');
-      users.getUserByEmail.mockResolvedValue(null);
+      users.getLoginByEmail.mockResolvedValue(null);
       organizations.removeMember.mockClear();
       await expect(controller.removeMember(token, 'org-1', { email: 'nobody@x.io' })).resolves.toEqual({
         organizationId: 'org-1',
@@ -217,7 +220,7 @@ describe('admin org lifecycle routes', () => {
     });
 
     it('an unknown login is 404 and creates nothing', async () => {
-      users.getUserByEmail.mockResolvedValue(null);
+      users.getLoginByEmail.mockResolvedValue(null);
       await expect(add(token, 'org-1', { email: 'nobody@x.io' })).rejects.toMatchObject({
         status: 404,
       });
@@ -225,7 +228,7 @@ describe('admin org lifecycle routes', () => {
     });
 
     it('adds the login as ADMIN by default, or the given role', async () => {
-      users.getUserByEmail.mockResolvedValue({ id: 'user-op' });
+      users.getLoginByEmail.mockResolvedValue({ id: 'user-op' });
       await expect(add(token, 'org-1', { email: 'op@x.io' })).resolves.toEqual({
         organizationId: 'org-1',
         userId: 'user-op',
